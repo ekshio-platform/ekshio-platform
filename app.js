@@ -294,9 +294,7 @@ function renderPublic() {
   });
 }
 
-function setLang(next){
-    
- function setLang(next){
+  function setLang(next){
   lang = next;
   document.documentElement.lang = lang;
 
