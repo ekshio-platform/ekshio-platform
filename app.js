@@ -289,11 +289,14 @@ function renderPublic() {
       link.rel = "noopener noreferrer";
       card.append(link);
     }
-
+    
     container.append(card);
   });
-  }
+}
+
 function setLang(next){
+    
+ function setLang(next){
   lang = next;
   document.documentElement.lang = lang;
 
