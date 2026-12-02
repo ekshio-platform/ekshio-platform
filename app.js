@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const storageKey = "ekshio-opportunities-v1";
 let lang = "bn";
 let items = [];
+let publicItems = [];
 let storageAvailable = true;
 
 const words = {
@@ -21,6 +22,8 @@ deadlineLabel:"শেষ তারিখ (ঐচ্ছিক)",urlLabel:"তথ�
 urlPH:"https://...",sourceLabel:"উৎস/প্রতিষ্ঠানের নাম (ঐচ্ছিক)",
 sourcePH:"যেমন: প্রতিষ্ঠানের নাম",addButton:"＋ সুযোগ সংরক্ষণ করুন",
 listTitle:"আপনার সুযোগসমূহ",searchPH:"নাম বা প্রতিষ্ঠান দিয়ে খুঁজুন",
+publicTitle:"🌍 সবার জন্য প্রকাশিত সুযোগ",
+publicIntro:"সবার জন্য প্রকাশিত চাকরি, বৃত্তি, ভর্তি ও প্রশিক্ষণের সুযোগ।",
 all:"সব অবস্থা",inProgress:"চলমান",completed:"সম্পন্ন",
 privacy:"আপনার তথ্য এই ব্রাউজারেই সংরক্ষিত হয়। অন্য ডিভাইসে নিজে থেকে সিঙ্ক হয় না। ব্রাউজারের ডেটা মুছে ফেললে তথ্য হারাতে পারে।",
 directoryTitle:"সুযোগ খুঁজুন",
@@ -62,6 +65,8 @@ deadlineLabel:"Deadline (optional)",urlLabel:"Source link (optional)",
 urlPH:"https://...",sourceLabel:"Source or organization (optional)",
 sourcePH:"e.g. Organization name",addButton:"＋ Save opportunity",
 listTitle:"Your opportunities",searchPH:"Search name or organization",
+publicTitle:"🌍 Public Opportunities",
+publicIntro:"Jobs, scholarships, admissions and training opportunities shared for everyone.",
 all:"All statuses",inProgress:"In progress",completed:"Completed",
 privacy:"Your entries are saved in this browser only. They do not sync to other devices. Clearing browser data may remove them.",
 directoryTitle:"Find opportunities",
@@ -234,7 +239,60 @@ function render(){
     box.append(card);
   });
 }
+function renderPublic() {
+  const container = $("publicItems");
+  if (!container) return;
 
+  container.innerHTML = "";
+
+  if (publicItems.length === 0) {
+    container.textContent = lang === "bn"
+      ? "এখনো কোনো প্রকাশিত সুযোগ পাওয়া যায়নি।"
+      : "No public opportunities available yet.";
+    container.className = "empty";
+    return;
+  }
+
+  container.className = "";
+
+  publicItems.forEach(function (item) {
+    const card = document.createElement("article");
+    card.className = "item";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.title || "Untitled opportunity";
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+
+    const categoryName = t(item.category || "other");
+    const details = [categoryName];
+
+    if (item.deadline) {
+      details.push(t("deadline") + ": " + item.deadline);
+    }
+
+    if (item.source) {
+      details.push(t("source") + ": " + item.source);
+    }
+
+    meta.textContent = details.join(" · ");
+    card.append(heading, meta);
+
+    if (item.url) {
+      const link = document.createElement("a");
+      link.href = item.url;
+      link.textContent = lang === "bn"
+        ? "বিস্তারিত দেখুন"
+        : "View details";
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      card.append(link);
+    }
+
+    container.append(card);
+  });
+  }
 function setLang(next){
   lang = next;
   document.documentElement.lang = lang;
@@ -251,6 +309,7 @@ function setLang(next){
   $("langBtn").textContent = lang === "bn" ? "English" : "বাংলা";
   $("filter").setAttribute("aria-label", t("all"));
   render();
+  renderPublic();
 }
 
 $("langBtn").addEventListener("click", () => {
@@ -356,9 +415,9 @@ $("backupFile").addEventListener("change", function(event){
   };
   reader.readAsText(file);
 });
-async function loadSharedItems() {
+ async function loadSharedItems() {
   const supabaseUrl = "https://vdihwxikxgwxmzrewqwl.supabase.co";
-  const publishableKey = "sb_publishable_mYEzsvPL5jUX2iw6oOOGTA_-6gLelgZ"
+  const publishableKey = "sb_publishable_mYEzsvPL5jUX2iw6oOOGTA_-6gLelgZ";
 
   try {
     const response = await fetch(
@@ -378,8 +437,8 @@ async function loadSharedItems() {
 
     const rows = await response.json();
 
-    rows.forEach(function (row) {
-      const sharedItem = {
+    publicItems = rows.map(function (row) {
+      return {
         id: "db-" + row.id,
         title: row.title || "",
         category: row.category || "other",
@@ -388,19 +447,14 @@ async function loadSharedItems() {
         url: row.url || "",
         done: row.done === true
       };
-
-      if (!items.some(function (item) {
-        return String(item.id) === sharedItem.id;
-      })) {
-        items.push(sharedItem);
-      }
     });
 
-    render();
+    renderPublic();
+
   } catch (error) {
     console.error("EKSHIO connection error:", error);
   }
-}
+ } 
 loadItems();
 setLang("bn");
 loadSharedItems();
