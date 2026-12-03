@@ -8,6 +8,8 @@ let items = [];
 let publicItems = [];
 let storageAvailable = true;
 
+let ownerAccessToken = "";
+let ownerUser = null;
 const words = {
 bn:{
 tag:"একসাথে সুযোগ খুঁজি, এগিয়ে যাই",
@@ -456,6 +458,104 @@ $("backupFile").addEventListener("change", function(event){
     console.error("EKSHIO connection error:", error);
   }
  } 
+// ===============================
+// EKSHIO OWNER LOGIN
+// ===============================
+
+async function ownerLogin(email, password) {
+  const supabaseUrl = "https://vdihwxikxgwxmzrewqwl.supabase.co";
+  const publishableKey = "sb_publishable_mYEzsvPL5jUX2iw6oOOGTA_-6gLelgZ";
+
+  const message = $("ownerLoginMessage");
+  const loginForm = $("ownerLoginForm");
+  const dashboard = $("ownerDashboard");
+
+  message.hidden = false;
+  message.textContent = "Checking login...";
+
+  try {
+    const loginResponse = await fetch(
+      supabaseUrl + "/auth/v1/token?grant_type=password",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": publishableKey
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password
+        })
+      }
+    );
+
+    const loginData = await loginResponse.json();
+
+    if (!loginResponse.ok) {
+      throw new Error(loginData.msg || loginData.message || "Login failed.");
+    }
+
+    const accessToken = loginData.access_token;
+    const user = loginData.user;
+
+    const roleResponse = await fetch(
+      supabaseUrl +
+        "/rest/v1/app_admins?select=role&user_id=eq." +
+        encodeURIComponent(user.id),
+      {
+        headers: {
+          "apikey": publishableKey,
+          "Authorization": "Bearer " + accessToken
+        }
+      }
+    );
+
+    const roleData = await roleResponse.json();
+
+    if (!roleResponse.ok || !roleData.length || roleData[0].role !== "owner") {
+      throw new Error("Access denied. Owner account required.");
+    }
+
+    ownerAccessToken = accessToken;
+    ownerUser = user;
+
+    loginForm.hidden = true;
+    dashboard.hidden = false;
+
+    $("ownerWelcome").textContent =
+      "Welcome, " + (user.email || "Owner");
+
+    message.hidden = true;
+
+  } catch (error) {
+    ownerAccessToken = "";
+    ownerUser = null;
+
+    message.hidden = false;
+    message.textContent = error.message || "Login failed.";
+  }
+}
+
+$("ownerLoginForm").addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const email = $("ownerEmail").value.trim();
+  const password = $("ownerPassword").value;
+
+  ownerLogin(email, password);
+});
+
+$("ownerLogout").addEventListener("click", function() {
+  ownerAccessToken = "";
+  ownerUser = null;
+
+  $("ownerLoginForm").reset();
+  $("ownerLoginForm").hidden = false;
+  $("ownerDashboard").hidden = true;
+
+  $("ownerLoginMessage").hidden = true;
+});
+
 loadItems();
 setLang("bn");
 loadSharedItems();
