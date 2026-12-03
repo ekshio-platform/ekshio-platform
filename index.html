@@ -148,6 +148,51 @@ footer{text-align:center;color:#617168;font-size:12px;padding:18px}
     </div>
   </section>
   
+  <section class="panel" id="ownerPanel">
+    <h2>🔐 Owner Login</h2>
+
+    <form id="ownerLoginForm">
+      <label for="ownerEmail">Owner Email</label>
+      <input
+        id="ownerEmail"
+        type="email"
+        autocomplete="username"
+        required
+        placeholder="Owner email"
+      >
+
+      <label for="ownerPassword">Password</label>
+      <input
+        id="ownerPassword"
+        type="password"
+        autocomplete="current-password"
+        required
+        placeholder="Enter password"
+      >
+
+      <button class="primary full" type="submit">
+        Login
+      </button>
+
+      <div id="ownerLoginMessage"
+        class="notice"
+        role="status"
+        hidden>
+      </div>
+    </form>
+
+    <div id="ownerDashboard" hidden>
+      <h3>Owner Dashboard</h3>
+      <p id="ownerWelcome"></p>
+      <button
+        class="small danger"
+        id="ownerLogout"
+        type="button">
+        Logout
+      </button>
+    </div>
+  </section>
+
   <section class="panel directory" id="directory">
     <h2 data-i="directoryTitle">সুযোগ খুঁজুন</h2>
     <p class="note" data-i="directoryIntro">নিচের উৎসগুলো থেকে সুযোগ খুঁজুন। আবেদন করার আগে মূল বিজ্ঞপ্তি ও শেষ তারিখ যাচাই করুন।</p>
